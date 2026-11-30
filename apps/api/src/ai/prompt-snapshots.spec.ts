@@ -1,6 +1,6 @@
-import { readFileSync } from 'fs';
-import { join } from 'path';
+import { loadPrompt } from './prompt-library';
 import {
+  type ThreadTurn,
   classifyReply,
   refineEmailPrompt,
   replyDraftPrompt,
@@ -41,18 +41,6 @@ const OFFER = {
   painPoints: 'Slow lead research',
 };
 
-// Instruction-only agents are read from the Python source in this test until they move.
-const PY = (rel: string) =>
-  readFileSync(
-    join(__dirname, '..', '..', '..', 'agents', 'expelly_agents', rel),
-    'utf8',
-  ).replace(/\r\n/g, '\n');
-const pyConst = (rel: string, name: string): string => {
-  const m = new RegExp(`${name} = """\\\\\\n([\\s\\S]*?)"""`).exec(PY(rel));
-  if (!m) throw new Error(`no ${name} in ${rel}`);
-  return m[1];
-};
-
 describe('prompt snapshots (no wording change from the move)', () => {
   it('classify-reply: full and minimal', () => {
     expect(
@@ -80,7 +68,7 @@ describe('prompt snapshots (no wording change from the move)', () => {
   });
 
   it('reply-draft: full and minimal', () => {
-    const thread = Array.from({ length: 10 }, (_, i) => ({
+    const thread: ThreadTurn[] = Array.from({ length: 10 }, (_, i) => ({
       direction: i % 2 ? 'outbound' : 'inbound',
       body: `turn ${i} ` + 'x'.repeat(i === 9 ? 5000 : 10),
     }));
@@ -208,10 +196,10 @@ describe('prompt snapshots (no wording change from the move)', () => {
 
   it('instruction-only agents (copywriter, discover x3)', () => {
     expect({
-      copywriter: pyConst('copywriter/agent.py', 'INSTRUCTION'),
-      discoverPlanner: pyConst('discover/agent.py', 'PLANNER_INSTRUCTION'),
-      discoverFinder: pyConst('discover/agent.py', 'FINDER_INSTRUCTION'),
-      discoverVerifier: pyConst('discover/agent.py', 'VERIFIER_INSTRUCTION'),
+      copywriter: loadPrompt('copywriter').system,
+      discoverPlanner: loadPrompt('discover-planner').system,
+      discoverFinder: loadPrompt('discover-finder').system,
+      discoverVerifier: loadPrompt('discover-verifier').system,
     }).toMatchSnapshot();
   });
 });

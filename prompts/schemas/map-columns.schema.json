@@ -1,0 +1,43 @@
+{
+  "type": "object",
+  "properties": {
+    "mapping": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "column": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string",
+            "enum": [
+              "email",
+              "firstName",
+              "lastName",
+              "fullName",
+              "company",
+              "title",
+              "phone",
+              "status",
+              "score",
+              "source",
+              "city",
+              "region",
+              "country",
+              "website",
+              "ignore"
+            ]
+          }
+        },
+        "required": [
+          "column",
+          "field"
+        ]
+      }
+    }
+  },
+  "required": [
+    "mapping"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "classification": {
+      "type": "string",
+      "enum": [
+        "interested",
+        "not_interested",
+        "question",
+        "out_of_office",
+        "wrong_person",
+        "manual_review"
+      ]
+    },
+    "confidence": {
+      "type": "number"
+    },
+    "reason": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "classification",
+    "confidence",
+    "reason"
+  ]
+}

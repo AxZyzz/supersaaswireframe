@@ -1,7 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { AiService } from '../ai/ai.service';
 import type { AIGenerateOptions } from '../ai/providers/ai-provider';
-import { HINT_PREAMBLE } from '../playbooks/playbook.types';
+import { promptVersion, renderPrompt } from '../ai/prompt-library';
+import { hintPreamble } from '../playbooks/playbook.types';
 
 /**
  * Learning Loop T11: drafts challenger subject lines for the next test.
@@ -43,15 +44,7 @@ export interface ChallengerDrafter {
 export const CANDIDATE_COUNT = 3;
 export const MAX_SUBJECT_LEN = 120;
 
-export const CHALLENGER_PROMPT_VERSION = 'challenger-subjects@1';
-
-export const CHALLENGER_SCHEMA = {
-  type: 'object',
-  properties: {
-    subjects: { type: 'array', items: { type: 'string' } },
-  },
-  required: ['subjects'],
-};
+export const CHALLENGER_PROMPT_VERSION = promptVersion('challenger-subjects');
 
 /** One clean line: no control characters, collapsed spaces, capped length. */
 export function cleanSubject(raw: unknown): string | null {
@@ -129,47 +122,23 @@ export function completeCandidates(
   return picked;
 }
 
-/** The request for the challenger subject lines (pure: no AI call, no lead data). */
+/** The request for the challenger subject lines (pure: no AI call, no lead data). Wording: prompts/challenger-subjects.prompt.md. */
 export function challengerPrompt(
   input: ChallengerDraftInput,
 ): AIGenerateOptions {
-  return {
-    system: [
-      'You write email subject lines for B2B cold outreach tests.',
-      'Write short, plain, honest subject lines. No clickbait, no ALL CAPS,',
-      'no emojis, no false urgency. Each must be under 80 characters.',
-      'Each must be clearly different in angle from the base subject.',
-      'You may use these tokens: {first_name|there}, {company|your team}.',
-      `Return exactly ${CANDIDATE_COUNT} subject lines.`,
-    ].join(' '),
-    messages: [
-      {
-        role: 'user',
-        content: [
-          `Base subject (currently winning): ${input.baseSubject}`,
-          input.offerName ? `Offer: ${input.offerName}` : null,
-          input.offerDescription
-            ? `Offer description: ${input.offerDescription.slice(0, 500)}`
-            : null,
-          input.avoid.length
-            ? `Do not repeat these: ${input.avoid.join(' | ')}`
-            : null,
-          input.playbooks?.length
-            ? [
-                HINT_PREAMBLE,
-                ...input.playbooks.map((l) => '- ' + l.slice(0, 600)),
-              ].join('\n')
-            : null,
-        ]
-          .filter(Boolean)
-          .join('\n'),
-      },
-    ],
-    tier: 'fast',
-    maxTokens: 400,
-    jsonSchema: CHALLENGER_SCHEMA,
-    promptVersion: CHALLENGER_PROMPT_VERSION,
-  };
+  return renderPrompt('challenger-subjects', {
+    count: CANDIDATE_COUNT,
+    base_subject: input.baseSubject,
+    offer_name: input.offerName,
+    offer_description: input.offerDescription?.slice(0, 500),
+    avoid: input.avoid.join(' | '),
+    hints: input.playbooks?.length
+      ? [
+          hintPreamble(),
+          ...input.playbooks.map((l) => '- ' + l.slice(0, 600)),
+        ].join('\n')
+      : '',
+  });
 }
 
 @Injectable()

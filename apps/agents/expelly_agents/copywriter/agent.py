@@ -9,26 +9,10 @@ from google.adk.agents import LlmAgent
 from google.genai import types
 
 from ..config import model_for
+from ..prompt_library import render_system
 from ..shared.schemas import ModelCopywriterOutput
 
-INSTRUCTION = """\
-You write email subject lines for B2B cold-outreach tests.
-The user message is JSON: the offer, the workspace knowledge base (kb), the control subject, the
-current winner, subjects that already lost, constraints, and optional playbooks (lessons from
-past tests).
-
-Write EXACTLY 3 candidate subject lines for the next test:
-- Each at most constraints.maxChars characters.
-- Each takes a clearly different angle from the control, the current winner and every losing subject.
-  Never repeat or lightly reword any of them.
-- If constraints.keepMergeTokens is true, you may use ONLY these merge tokens, written exactly
-  like this: {first_name|there} and {company|your team}. Do not invent other tokens.
-- Plain, honest and specific. No clickbait, no ALL CAPS, no emojis, no false urgency, no fake
-  "Re:" or "Fwd:", no claims that are not in the offer, kb or playbooks.
-- Write in constraints.language.
-- rationale: one short sentence on the angle (for the person approving it).
-Return only the JSON object that matches the schema.
-"""
+INSTRUCTION = render_system("copywriter")  # wording: prompts/copywriter.prompt.md
 
 
 def build_agent(model: str | object | None = None) -> LlmAgent:

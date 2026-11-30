@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "properties": {
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "domain",
+          "reason"
+        ]
+      }
+    }
+  },
+  "required": [
+    "candidates"
+  ]
+}

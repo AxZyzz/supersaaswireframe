@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AiService } from '../ai/ai.service';
+import { renderPrompt } from '../ai/prompt-library';
 import type { AIGenerateOptions } from '../ai/providers/ai-provider';
 import { SAFETY_SCREEN, type SafetyScreen } from '../ai/safety/safety-screen';
 import { explain, type Explanation } from '../review/policy/explain-template';
@@ -13,10 +14,6 @@ import {
 } from './contracts';
 import { buildEvidencePackage } from './evidence';
 import { validateExplanation } from './explanation-validator';
-import {
-  REVIEW_ANALYST_INSTRUCTION,
-  REVIEW_PROMPT_VERSION,
-} from './review-prompt';
 
 export type ExplainerMode = 'agent' | 'gemini' | 'template';
 export type ExplanationSource = 'agent' | 'gemini' | 'template';
@@ -52,10 +49,8 @@ export function reviewAnalystPrompt(
   evidence: ReviewAnalystInput,
 ): AIGenerateOptions {
   return {
-    system: REVIEW_ANALYST_INSTRUCTION,
+    ...renderPrompt('review-analyst', {}, { jsonSchema: geminiSchema() }),
     messages: [{ role: 'user', content: JSON.stringify(evidence) }],
-    jsonSchema: geminiSchema(),
-    promptVersion: REVIEW_PROMPT_VERSION,
   };
 }
 

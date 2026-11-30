@@ -1,0 +1,78 @@
+{
+  "type": "object",
+  "properties": {
+    "icp": {
+      "type": "object",
+      "properties": {
+        "summary": {
+          "type": "string"
+        },
+        "industries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "regions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "companySize": {
+          "type": "string"
+        },
+        "buyerRoles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "signals": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "exclusions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "summary",
+        "industries",
+        "regions",
+        "buyerRoles"
+      ]
+    },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "domain",
+          "reason"
+        ]
+      }
+    }
+  },
+  "required": [
+    "icp",
+    "candidates"
+  ]
+}

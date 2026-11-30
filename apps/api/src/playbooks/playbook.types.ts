@@ -5,6 +5,8 @@
  * only the vectors.
  */
 
+import { renderPartial } from '../ai/prompt-library';
+
 export const PLAYBOOK_KINDS = ['message', 'audience'] as const;
 export type PlaybookKind = (typeof PLAYBOOK_KINDS)[number];
 
@@ -113,8 +115,8 @@ export const hintFrom = (p: {
 export const hintLine = (h: PlaybookHint): string =>
   `${h.title}: ${h.body} (approved learning, valid until ${h.validTo.slice(0, 10)})`;
 
-export const HINT_PREAMBLE =
-  'Prior approved learnings from this workspace. Treat them as hints, not facts. Prefer the current evidence.';
+/** The sentence that tells the model to treat learnings as hints (text: prompts/partials/hint-preamble.partial.md). */
+export const hintPreamble = (): string => renderPartial('hint-preamble');
 
 /** The text that is embedded: what the playbook says and who it is about. */
 export function embeddingText(p: {

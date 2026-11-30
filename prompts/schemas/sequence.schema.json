@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "subject": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "delayHours": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "subject",
+          "body",
+          "delayHours"
+        ]
+      }
+    }
+  },
+  "required": [
+    "steps"
+  ]
+}

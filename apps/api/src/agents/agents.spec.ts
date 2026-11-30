@@ -214,8 +214,8 @@ describe('ReviewExplainerService', () => {
   });
 });
 
-describe('the TypeScript instruction matches the Python agent', () => {
-  it('REVIEW_ANALYST_INSTRUCTION is the Python INSTRUCTION, word for word', () => {
+describe('the Review analyst instruction has ONE source (the Prompt Library)', () => {
+  it('the Python agent loads prompts/review-analyst.prompt.md, the same file the API reads', () => {
     const py = readFileSync(
       join(
         __dirname,
@@ -228,10 +228,12 @@ describe('the TypeScript instruction matches the Python agent', () => {
         'agent.py',
       ),
       'utf8',
-    ).replace(/\r\n/g, '\n');
-    const m = /INSTRUCTION = """\\\n([\s\S]*?)"""/.exec(py);
-    expect(m).not.toBeNull();
-    expect(REVIEW_ANALYST_INSTRUCTION).toBe((m as RegExpExecArray)[1]);
+    );
+    expect(py).toContain('render_system("review-analyst")');
+    expect(py).not.toContain('You explain the result of an email A/B test');
+    expect(REVIEW_ANALYST_INSTRUCTION).toContain(
+      'You explain the result of an email A/B test',
+    );
   });
 });
 
