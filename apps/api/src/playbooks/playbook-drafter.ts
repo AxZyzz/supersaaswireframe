@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { unsupportedNumber } from '../agents/explanation-validator';
 import { AiService } from '../ai/ai.service';
+import type { AIGenerateOptions } from '../ai/providers/ai-provider';
 import type { ArmReport, Finding, LiftReport } from '../review/policy/types';
 import {
   DEFAULT_VALID_DAYS,
@@ -186,6 +187,36 @@ const DRAFT_SCHEMA = {
 };
 export const PLAYBOOK_PROMPT_VERSION = 'playbook-draft@1';
 
+/** The request for tidying a playbook's wording (pure: no AI call). */
+export function playbookDraftPrompt(base: Built): AIGenerateOptions {
+  return {
+    system: [
+      'You tidy the wording of a short lesson that a sales team learned from an A/B test or an audience observation.',
+      'Use plain words. Use ONLY the facts and numbers you are given: do not add, round or invent any number.',
+      'Keep the title under 100 characters and the body under 350 characters.',
+      base.kind === 'audience'
+        ? 'This is an observation, not proof: never say it proved, caused or guarantees anything.'
+        : 'Do not name or describe any individual person or company.',
+      'Return JSON {"title": string, "body": string}.',
+    ].join(' '),
+    messages: [
+      {
+        role: 'user',
+        content: JSON.stringify({
+          kind: base.kind,
+          title: base.title,
+          body: base.body,
+          segment: base.segment,
+        }),
+      },
+    ],
+    tier: 'fast',
+    maxTokens: 500,
+    jsonSchema: DRAFT_SCHEMA,
+    promptVersion: PLAYBOOK_PROMPT_VERSION,
+  };
+}
+
 @Injectable()
 export class PlaybookDrafter {
   private readonly logger = new Logger(PlaybookDrafter.name);
@@ -198,30 +229,7 @@ export class PlaybookDrafter {
     const provider = this.ai.providerName();
     try {
       const result = await this.ai.generate(orgId, 'playbook-draft', {
-        system: [
-          'You tidy the wording of a short lesson that a sales team learned from an A/B test or an audience observation.',
-          'Use plain words. Use ONLY the facts and numbers you are given: do not add, round or invent any number.',
-          'Keep the title under 100 characters and the body under 350 characters.',
-          base.kind === 'audience'
-            ? 'This is an observation, not proof: never say it proved, caused or guarantees anything.'
-            : 'Do not name or describe any individual person or company.',
-          'Return JSON {"title": string, "body": string}.',
-        ].join(' '),
-        messages: [
-          {
-            role: 'user',
-            content: JSON.stringify({
-              kind: base.kind,
-              title: base.title,
-              body: base.body,
-              segment: base.segment,
-            }),
-          },
-        ],
-        tier: 'fast',
-        maxTokens: 500,
-        jsonSchema: DRAFT_SCHEMA,
-        promptVersion: PLAYBOOK_PROMPT_VERSION,
+        ...playbookDraftPrompt(base),
         task: 'playbook_draft',
       });
       const parsed = JSON.parse(result.text) as {

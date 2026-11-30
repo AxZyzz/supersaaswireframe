@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { AiService } from '../ai/ai.service';
+import type { AIGenerateOptions } from '../ai/providers/ai-provider';
 import { HINT_PREAMBLE } from '../playbooks/playbook.types';
 
 /**
@@ -128,6 +129,49 @@ export function completeCandidates(
   return picked;
 }
 
+/** The request for the challenger subject lines (pure: no AI call, no lead data). */
+export function challengerPrompt(
+  input: ChallengerDraftInput,
+): AIGenerateOptions {
+  return {
+    system: [
+      'You write email subject lines for B2B cold outreach tests.',
+      'Write short, plain, honest subject lines. No clickbait, no ALL CAPS,',
+      'no emojis, no false urgency. Each must be under 80 characters.',
+      'Each must be clearly different in angle from the base subject.',
+      'You may use these tokens: {first_name|there}, {company|your team}.',
+      `Return exactly ${CANDIDATE_COUNT} subject lines.`,
+    ].join(' '),
+    messages: [
+      {
+        role: 'user',
+        content: [
+          `Base subject (currently winning): ${input.baseSubject}`,
+          input.offerName ? `Offer: ${input.offerName}` : null,
+          input.offerDescription
+            ? `Offer description: ${input.offerDescription.slice(0, 500)}`
+            : null,
+          input.avoid.length
+            ? `Do not repeat these: ${input.avoid.join(' | ')}`
+            : null,
+          input.playbooks?.length
+            ? [
+                HINT_PREAMBLE,
+                ...input.playbooks.map((l) => '- ' + l.slice(0, 600)),
+              ].join('\n')
+            : null,
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      },
+    ],
+    tier: 'fast',
+    maxTokens: 400,
+    jsonSchema: CHALLENGER_SCHEMA,
+    promptVersion: CHALLENGER_PROMPT_VERSION,
+  };
+}
+
 @Injectable()
 export class AiChallengerDrafter implements ChallengerDrafter {
   private readonly logger = new Logger(AiChallengerDrafter.name);
@@ -140,41 +184,7 @@ export class AiChallengerDrafter implements ChallengerDrafter {
     let aiSubjects: string[] = [];
     try {
       const result = await this.ai.generate(input.orgId, 'challenger-draft', {
-        system: [
-          'You write email subject lines for B2B cold outreach tests.',
-          'Write short, plain, honest subject lines. No clickbait, no ALL CAPS,',
-          'no emojis, no false urgency. Each must be under 80 characters.',
-          'Each must be clearly different in angle from the base subject.',
-          'You may use these tokens: {first_name|there}, {company|your team}.',
-          `Return exactly ${CANDIDATE_COUNT} subject lines.`,
-        ].join(' '),
-        messages: [
-          {
-            role: 'user',
-            content: [
-              `Base subject (currently winning): ${input.baseSubject}`,
-              input.offerName ? `Offer: ${input.offerName}` : null,
-              input.offerDescription
-                ? `Offer description: ${input.offerDescription.slice(0, 500)}`
-                : null,
-              input.avoid.length
-                ? `Do not repeat these: ${input.avoid.join(' | ')}`
-                : null,
-              input.playbooks?.length
-                ? [
-                    HINT_PREAMBLE,
-                    ...input.playbooks.map((l) => '- ' + l.slice(0, 600)),
-                  ].join('\n')
-                : null,
-            ]
-              .filter(Boolean)
-              .join('\n'),
-          },
-        ],
-        tier: 'fast',
-        maxTokens: 400,
-        jsonSchema: CHALLENGER_SCHEMA,
-        promptVersion: CHALLENGER_PROMPT_VERSION,
+        ...challengerPrompt(input),
         task: 'challenger_draft',
       });
       const parsed = JSON.parse(result.text) as { subjects?: unknown };

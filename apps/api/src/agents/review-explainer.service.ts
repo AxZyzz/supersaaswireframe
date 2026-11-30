@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AiService } from '../ai/ai.service';
+import type { AIGenerateOptions } from '../ai/providers/ai-provider';
 import { SAFETY_SCREEN, type SafetyScreen } from '../ai/safety/safety-screen';
 import { explain, type Explanation } from '../review/policy/explain-template';
 import type { ReviewResult } from '../review/policy';
@@ -44,6 +45,18 @@ function geminiSchema(): Record<string, unknown> {
   void _s;
   void _i;
   return rest;
+}
+
+/** The request for the Review analyst when it runs as a direct Gemini call (pure: no AI call). */
+export function reviewAnalystPrompt(
+  evidence: ReviewAnalystInput,
+): AIGenerateOptions {
+  return {
+    system: REVIEW_ANALYST_INSTRUCTION,
+    messages: [{ role: 'user', content: JSON.stringify(evidence) }],
+    jsonSchema: geminiSchema(),
+    promptVersion: REVIEW_PROMPT_VERSION,
+  };
 }
 
 /**
@@ -148,10 +161,7 @@ export class ReviewExplainerService {
     evidence: ReviewAnalystInput,
   ): Promise<unknown> {
     const res = await this.ai.generate(orgId, 'review-explain', {
-      system: REVIEW_ANALYST_INSTRUCTION,
-      messages: [{ role: 'user', content: JSON.stringify(evidence) }],
-      jsonSchema: geminiSchema(),
-      promptVersion: REVIEW_PROMPT_VERSION,
+      ...reviewAnalystPrompt(evidence),
       task: 'review_explain',
     });
     return JSON.parse(res.text);
