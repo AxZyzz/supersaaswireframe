@@ -13,7 +13,7 @@ How to keep this up to date: every session appends a dated entry at the top of
 
 ## Sessions
 
-### 2026-11-30 — Production Readiness P01: Prompt Library (built and tested locally, not deployed)
+### 2026-11-30 — Production Readiness P01: Prompt Library (deployed and verified live)
 
 Aman asked for P01 (fix lane) as the first of P01, P02, P03, P04b, P05. Branch `pr/P01` from `google-stack` `3b311b7` (nothing moved on `google-stack`). Nothing pushed, nothing deployed, no cloud command run.
 
@@ -28,6 +28,7 @@ Aman asked for P01 (fix lane) as the first of P01, P02, P03, P04b, P05. Branch `
 - **Docs.** `prompts/README.md` (how to edit, bump, check, eval, deploy); vault note `Products/SuperSaaS/Prompt Library.md` (ids and versions only, no prompt text).
 - **Tests.** Lint clean; `tsc` clean; `npm run build -w apps/api` OK; full API suite: 1,045 pass, 1 skipped, 2 fail. Both failures are **pre-existing on clean `google-stack` `3b311b7`** (re-run in the T18 worktree): `gemini.provider.spec` (no network: "fetch failed") and `send-window.integration` T17 send-time test. Python: 24 library tests pass in a scratch venv (`--noconftest`); the ADK-based agent tests were NOT run (ADK is not installed on this machine). The last two small commits (check script) were verified with lint, `tsc` and the library/snapshot/router specs, not a second full-suite run.
 - **Commits** on `pr/P01`: `62c3a41` snapshot before the move · `3f023ab` library + loaders + prompt files · `931fd4c` checks, evals, logging, image, agent bundling · `6d6e838` version-bump check fixes (HEAD compare, schema path).
+- **Deployed 2026-11-30** (Aman's go): image `api:p01-8557ebe` (Cloud Build `749261a5`), Cloud Run revision `supersaas-api-00033-cpq` at 100% (rollback `supersaas-api-00032-fqt`). Health 200, web pages 200, start-up log `loaded 15 prompts`, 0 WARNING+ in the first 10 min (later 401s are the browser token expiring). Live checks: AI draft logged `sequence@1`; a test reply to `amanxiqoo@gmail.com` classified Interested, logged `classify-reply@1`. The Gmail sender `AxZyzz` was Unverified before the deploy and had to be reconnected (not P01). `pr/P01` is not pushed.
 - **Gotchas.** Running Prettier on whole directories rewrote unrelated files (CRLF repo): only run it on named files. The `ai_route` ring and tests keep working; the system texts of several prompts still have a blank line after every sentence because that is how the code built them (wording frozen for P01; tidy with a version bump).
 - **Next / waiting on Aman.** Deploy (needs his go: rollback revisions first, `GET /health/ready`, DEPLOY-GCP.md; then one live campaign draft + one live classification). Then P02.
 
