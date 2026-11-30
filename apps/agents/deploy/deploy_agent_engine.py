@@ -18,8 +18,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import sys
 from dataclasses import asdict, dataclass
+from pathlib import Path
 
 AGENTS = {
     "review_analyst": {
@@ -107,6 +109,27 @@ def monthly_cost_estimate(plan: DeployPlan) -> str:
     return f"about ${per_hour * 730:.0f} a month for {plan.min_instances} always-on instance(s)"
 
 
+PACKAGE_DIR = Path(__file__).resolve().parents[1] / "expelly_agents"
+REPO_PROMPTS = Path(__file__).resolve().parents[3] / "prompts"
+BUNDLED_PROMPTS = PACKAGE_DIR / "_prompts"
+
+
+def bundle_prompts() -> Path:
+    """Copy the Prompt Library (P01) into the package Agent Engine uploads.
+
+    Agent Engine ships only `expelly_agents`, so the agents' prompt files go inside it as `_prompts`
+    (git-ignored; removed again after the deploy). expelly_agents/prompt_library.py finds them there.
+    """
+    if BUNDLED_PROMPTS.exists():
+        shutil.rmtree(BUNDLED_PROMPTS)
+    shutil.copytree(REPO_PROMPTS, BUNDLED_PROMPTS, ignore=shutil.ignore_patterns("evals"))
+    return BUNDLED_PROMPTS
+
+
+def remove_bundled_prompts() -> None:
+    shutil.rmtree(BUNDLED_PROMPTS, ignore_errors=True)
+
+
 def _create_remote(plan: DeployPlan):  # pragma: no cover - needs Google Cloud
     import importlib
 
@@ -173,7 +196,11 @@ def main(argv: list[str] | None = None) -> int:
     if "YOUR_PROJECT_ID" in plan.project or "YOUR_PROJECT_ID" in plan.staging_bucket:
         print("Refusing to deploy: set --project and --staging-bucket first.", file=sys.stderr)
         return 2
-    remote = _create_remote(plan)
+    bundle_prompts()
+    try:
+        remote = _create_remote(plan)
+    finally:
+        remove_bundled_prompts()
     print(f"\nDeployed: {remote}")
     return 0
 

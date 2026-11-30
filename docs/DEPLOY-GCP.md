@@ -82,6 +82,11 @@ Variables used below: `P` = project ID, `N` = project number, `R=asia-south1`,
 | 13 | Make Aman operator | job run of `node dist/scripts/operator.js grant <email>` | free |
 | 14 | Live test | sign up → connect Gmail → campaign to 2nd account → open, click, reply → password reset | |
 
+The API image also carries the **Prompt Library** (P01): `apps/api/Dockerfile` copies the repo's `prompts/` folder to `/repo/prompts`,
+so build from the repo root (the commands above do) and the folder must not be excluded by `.dockerignore`/`.gcloudignore`. The API refuses to
+start if the folder is missing. A prompt change is therefore a new image; the ADK agents on Agent Engine only pick it up when redeployed
+(`apps/agents/deploy/deploy_agent_engine.py` bundles `prompts/` into the agent package).
+
 Cloud Run addresses are predictable: `https://SERVICE-N.R.run.app`, so the web
 build can be given the API address before the API exists.
 

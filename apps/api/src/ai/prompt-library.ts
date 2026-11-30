@@ -287,7 +287,7 @@ export function renderTemplate(
             );
           }
         }
-        return String(v);
+        return typeof v === 'string' ? v : JSON.stringify(v);
       });
       if (!drop) lines.push(filled);
     }
@@ -325,6 +325,7 @@ function read(kind: PromptKind, id: string): PromptDef {
 }
 
 export const loadPrompt = (id: string): PromptDef => read('prompt', id);
+export const loadPartial = (id: string): PromptDef => read('partial', id);
 
 export function loadSchema(def: PromptDef): Record<string, unknown> | null {
   if (!def.outputSchema) return null;

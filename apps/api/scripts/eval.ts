@@ -57,6 +57,18 @@ async function withQuotaRetry<T>(fn: () => Promise<T>): Promise<T> {
 
 async function main() {
   const minArg = process.argv.find((a) => a.startsWith('--min-accuracy='));
+  // `npm run prompts:eval -- <prompt-id>` runs one prompt's eval; no id runs all (npm run eval).
+  const only = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? null;
+  const WITH_EVAL = ['classify-reply', 'sequence'];
+  if (only && !WITH_EVAL.includes(only)) {
+    console.error(
+      `No real-model eval for "${only}" yet (its front matter says eval: none). Prompts with one: ${WITH_EVAL.join(', ')}.`,
+    );
+    process.exitCode = 1;
+    return;
+  }
+  const runClassify = !only || only === 'classify-reply';
+  const runSequence = !only || only === 'sequence';
   const minAccuracy = minArg ? Number(minArg.split('=')[1]) : null;
 
   const cfg = new ConfigService(process.env);
@@ -73,7 +85,7 @@ async function main() {
   // ── reply classification ──
   const predictions: Record<string, string | null> = {};
   let tokens = 0;
-  for (const c of CLASSIFY_CASES) {
+  for (const c of runClassify ? CLASSIFY_CASES : []) {
     try {
       const r = await withQuotaRetry(() =>
         provider.generate(
@@ -89,10 +101,14 @@ async function main() {
       console.warn(`  ${c.id}: ${(err as Error).message}`);
     }
   }
-  const cls = scoreClassification(CLASSIFY_CASES, predictions);
-  console.log(
-    `Reply classification: ${(cls.accuracy * 100).toFixed(1)}%  (${cls.correct}/${cls.total})`,
+  const cls = scoreClassification(
+    runClassify ? CLASSIFY_CASES : [],
+    predictions,
   );
+  if (runClassify)
+    console.log(
+      `Reply classification: ${(cls.accuracy * 100).toFixed(1)}%  (${cls.correct}/${cls.total})`,
+    );
   for (const [k, v] of Object.entries(cls.byClass)) {
     console.log(`  ${k.padEnd(15)} ${v.correct}/${v.total}`);
   }
@@ -104,7 +120,7 @@ async function main() {
 
   // ── sequence generation ──
   const seqResults: { id: string; issues: string[] }[] = [];
-  for (const c of SEQUENCE_CASES) {
+  for (const c of runSequence ? SEQUENCE_CASES : []) {
     try {
       const r = await withQuotaRetry(() =>
         provider.generate(sequencePrompt(c)),
@@ -117,9 +133,10 @@ async function main() {
     }
   }
   const seqPass = seqResults.filter((r) => r.issues.length === 0).length;
-  console.log(
-    `\nSequence generation: ${seqPass}/${seqResults.length} pass all checks`,
-  );
+  if (runSequence)
+    console.log(
+      `\nSequence generation: ${seqPass}/${seqResults.length} pass all checks`,
+    );
   for (const r of seqResults.filter((x) => x.issues.length)) {
     console.log(`  ${r.id}: ${r.issues.join('; ')}`);
   }
@@ -149,7 +166,11 @@ async function main() {
 
   if (provider.name === 'mock') {
     console.log('\n(mock provider — pipeline check only, not a quality score)');
-  } else if (minAccuracy !== null && cls.accuracy < minAccuracy) {
+  } else if (
+    minAccuracy !== null &&
+    cls.total > 0 &&
+    cls.accuracy < minAccuracy
+  ) {
     console.error(
       `\nFAIL: accuracy ${cls.accuracy.toFixed(3)} < ${minAccuracy}`,
     );

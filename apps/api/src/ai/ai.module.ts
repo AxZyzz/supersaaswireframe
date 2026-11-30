@@ -1,8 +1,9 @@
-import { Logger, Module } from '@nestjs/common';
+import { Logger, Module, type OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AiContentService } from './ai-content.service';
 import { AiController } from './ai.controller';
 import { AiService } from './ai.service';
+import { loadAllPrompts } from './prompt-library';
 import { BedrockAIProvider } from './providers/bedrock.provider';
 import { GeminiAIProvider } from './providers/gemini.provider';
 import { MockAIProvider } from './providers/mock.provider';
@@ -47,4 +48,12 @@ import { NoopSafetyScreen, SAFETY_SCREEN } from './safety/safety-screen';
   ],
   exports: [AiService, ModelRouter, SAFETY_SCREEN],
 })
-export class AiModule {}
+export class AiModule implements OnModuleInit {
+  // Fail at startup, not on the first customer request, if the Prompt Library is missing or broken.
+  onModuleInit() {
+    const prompts = loadAllPrompts();
+    new Logger('PromptLibrary').log(
+      `loaded ${prompts.length} prompts: ${prompts.map((p) => p.version).join(', ')}`,
+    );
+  }
+}

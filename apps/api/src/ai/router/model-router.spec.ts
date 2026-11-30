@@ -95,6 +95,21 @@ describe('ModelRouter', () => {
     expect(typeof lines[0].latency_ms).toBe('number');
   });
 
+  it('records which prompt version made the call (P01: prompt id + version in ai_route)', async () => {
+    const { router, lines } = makeRouter();
+    const { provider } = fakeProvider(new Set());
+    await router.execute(
+      'org',
+      'campaign_build',
+      { ...opts, promptVersion: 'sequence@1' },
+      provider,
+    );
+    expect(lines[0]).toMatchObject({
+      event: 'ai_route',
+      prompt_version: 'sequence@1',
+    });
+  });
+
   it('simulated 503s: circuit opens, fallback model answers, later calls skip the sick model', async () => {
     const { router, lines } = makeRouter();
     const { provider, calls } = fakeProvider(new Set(['pow-a']));

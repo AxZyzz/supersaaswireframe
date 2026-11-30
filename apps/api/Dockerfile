@@ -31,6 +31,8 @@ COPY --from=prod-deps /repo/apps/api/node_modules apps/api/node_modules
 COPY --from=build /repo/apps/api/package.json apps/api/package.json
 COPY --from=build /repo/apps/api/dist apps/api/dist
 COPY --from=build /repo/apps/api/drizzle apps/api/drizzle
+# The Prompt Library (P01): the AI prompts are plain files read at start-up (src/ai/prompt-library.ts finds /repo/prompts).
+COPY prompts prompts
 WORKDIR /repo/apps/api
 USER node
 EXPOSE 8080

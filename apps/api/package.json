@@ -31,6 +31,8 @@
     "bq:smoke": "ts-node scripts/bq-smoke.ts",
     "playbooks:smoke": "ts-node scripts/playbook-smoke.ts",
     "eval": "ts-node scripts/eval.ts",
+    "prompts:check": "ts-node scripts/prompts-check.ts",
+    "prompts:eval": "ts-node scripts/eval.ts",
     "db:migrate:prod": "ts-node src/db/migrate.ts"
   },
   "dependencies": {

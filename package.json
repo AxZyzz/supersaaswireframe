@@ -14,6 +14,8 @@
     "build": "npm run build --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
+    "prompts:check": "npm run prompts:check -w apps/api",
+    "prompts:eval": "npm run prompts:eval -w apps/api --",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down"
   },

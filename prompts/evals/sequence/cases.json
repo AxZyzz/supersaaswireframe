@@ -1,0 +1,38 @@
+{
+  "about": "Campaign briefs for the sequence prompt, checked by checkSequence() in apps/api/src/ai/evals/evaluate.ts. P04 adds role / subject / booking-link checks. Run: npm run prompts:eval -w apps/api -- sequence",
+  "cases": [
+    {
+      "id": "seq-saas",
+      "goal": "Book demos with B2B SaaS founders",
+      "audience": "Seed to Series A founders",
+      "offer": "AI outbound that books meetings",
+      "steps": 3
+    },
+    {
+      "id": "seq-agency",
+      "goal": "Win new retainer clients for a design agency",
+      "audience": "Heads of marketing at DTC brands",
+      "tone": "warm, concise",
+      "steps": 4
+    },
+    {
+      "id": "seq-recruit",
+      "goal": "Introduce a recruiting service",
+      "audience": "Engineering managers hiring backend roles",
+      "offer": "Pre-vetted senior engineers in 2 weeks",
+      "steps": 2
+    },
+    {
+      "id": "seq-one",
+      "goal": "Invite to a free webinar on cold email deliverability",
+      "steps": 1
+    },
+    {
+      "id": "seq-long",
+      "goal": "Re-engage churned customers with a new feature",
+      "audience": "Former customers",
+      "tone": "friendly",
+      "steps": 5
+    }
+  ]
+}

@@ -31,3 +31,6 @@ apps/e2e/blob-report/
 
 # AI eval reports (local runs)
 apps/api/evals-results/
+
+# Prompt Library copy bundled for Agent Engine at deploy time (P01)
+apps/agents/expelly_agents/_prompts/

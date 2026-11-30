@@ -14,6 +14,8 @@ export interface RouteRecord {
   latencyMs: number;
   tokens: number;
   ok: boolean;
+  /** The Prompt Library version that produced the request, e.g. `sequence@1` (P01). */
+  promptVersion?: string | null;
 }
 
 export type LogSink = (line: string) => void;
@@ -54,6 +56,7 @@ export class RouteLog {
           attempt: r.attempt,
           latency_ms: r.latencyMs,
           tokens: r.tokens,
+          prompt_version: r.promptVersion ?? null,
           ...(r.ok ? {} : { error: true }),
         }),
       );

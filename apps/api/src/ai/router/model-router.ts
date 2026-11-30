@@ -161,13 +161,23 @@ export class ModelRouter implements OnModuleDestroy {
           started,
           true,
           result,
+          opts.promptVersion,
         );
         return result;
       } catch (err) {
         lastErr = err;
         failedBefore = true;
         const msg = err instanceof Error ? err.message : String(err);
-        this.record(task, model, baseReason, attempt, started, false);
+        this.record(
+          task,
+          model,
+          baseReason,
+          attempt,
+          started,
+          false,
+          undefined,
+          opts.promptVersion,
+        );
         if (!RETRYABLE.test(msg)) throw err;
         if (model && provider.name === 'gemini') {
           if (await this.circuit().recordFailure(model)) {
@@ -215,6 +225,7 @@ export class ModelRouter implements OnModuleDestroy {
     started: number,
     ok: boolean,
     result?: AIResult,
+    promptVersion?: string,
   ) {
     this.log.record({
       at: new Date().toISOString(),
@@ -226,6 +237,7 @@ export class ModelRouter implements OnModuleDestroy {
       latencyMs: Date.now() - started,
       tokens: result ? result.usage.inputTokens + result.usage.outputTokens : 0,
       ok,
+      promptVersion: promptVersion ?? null,
     });
   }
 }

@@ -1,0 +1,117 @@
+{
+  "_about": "Run by BOTH renderers (apps/api/src/ai/prompt-library.spec.ts and apps/agents/tests/test_prompt_library.py). A case is a template, its inputs ('name?' = optional), values, and either the exact expected text or an error. Add a case here whenever the template language changes.",
+  "cases": [
+    {
+      "name": "fills a required value",
+      "template": "Hello {{name}}.",
+      "inputs": ["name"],
+      "values": { "name": "Asha" },
+      "expected": "Hello Asha."
+    },
+    {
+      "name": "numbers are filled as text",
+      "template": "Return up to {{count}} items.",
+      "inputs": ["count"],
+      "values": { "count": 30 },
+      "expected": "Return up to 30 items."
+    },
+    {
+      "name": "an empty optional value drops its whole line",
+      "template": "Goal: {{goal}}\nAudience: {{audience}}\nTone: {{tone}}",
+      "inputs": ["goal", "audience?", "tone?"],
+      "values": { "goal": "Book calls", "audience": "", "tone": "friendly" },
+      "expected": "Goal: Book calls\nTone: friendly"
+    },
+    {
+      "name": "a missing optional value (undefined or null) also drops the line",
+      "template": "A: {{a}}\nB: {{b}}\nC: {{c}}",
+      "inputs": ["a", "b?", "c?"],
+      "values": { "a": "x", "c": null },
+      "expected": "A: x"
+    },
+    {
+      "name": "a paragraph whose lines were all dropped disappears with its blank line",
+      "template": "First.\n\n{{kb}}\n\nLast.",
+      "inputs": ["kb?"],
+      "values": { "kb": "" },
+      "expected": "First.\n\nLast."
+    },
+    {
+      "name": "a kept optional paragraph stays",
+      "template": "First.\n\n{{kb}}\n\nLast.",
+      "inputs": ["kb?"],
+      "values": { "kb": "Business: X" },
+      "expected": "First.\n\nBusiness: X\n\nLast."
+    },
+    {
+      "name": "values are never scanned again, and keep their own blank lines",
+      "template": "Reply:\n\"\"\"\n{{body}}\n\"\"\"",
+      "inputs": ["body"],
+      "values": { "body": "{{kb}} {{#if x}}y{{/if}}\n\n\nthanks" },
+      "expected": "Reply:\n\"\"\"\n{{kb}} {{#if x}}y{{/if}}\n\n\nthanks\n\"\"\""
+    },
+    {
+      "name": "a required value that is an empty string is kept as empty",
+      "template": "Subject: {{subject}}",
+      "inputs": ["subject"],
+      "values": { "subject": "" },
+      "expected": "Subject: "
+    },
+    {
+      "name": "if/else picks the yes branch",
+      "template": "Intro. {{#if audience}}Observation only.{{else}}No names.{{/if}} Outro.",
+      "inputs": ["audience"],
+      "values": { "audience": true },
+      "expected": "Intro. Observation only. Outro."
+    },
+    {
+      "name": "if/else picks the else branch",
+      "template": "Intro. {{#if audience}}Observation only.{{else}}No names.{{/if}} Outro.",
+      "inputs": ["audience"],
+      "values": { "audience": false },
+      "expected": "Intro. No names. Outro."
+    },
+    {
+      "name": "if without else gives nothing when false",
+      "template": "Goal:\n{{goal}}{{#if extra}}{{extra}}{{/if}}",
+      "inputs": ["goal", "extra?"],
+      "values": { "goal": "G", "extra": "" },
+      "expected": "Goal:\nG"
+    },
+    {
+      "name": "a placeholder inside a chosen if branch is filled and never drops the line",
+      "template": "Goal:\n{{goal}}{{#if extra}}{{extra}}{{/if}}",
+      "inputs": ["goal", "extra?"],
+      "values": { "goal": "G", "extra": "\n\nHints:\n- one" },
+      "expected": "Goal:\nG\n\nHints:\n- one"
+    },
+    {
+      "name": "single braces are plain text",
+      "template": "Use {first_name|there} and {\"mapping\": [{\"column\": \"x\"}]}.",
+      "inputs": [],
+      "values": {},
+      "expected": "Use {first_name|there} and {\"mapping\": [{\"column\": \"x\"}]}."
+    },
+    {
+      "name": "a missing required value fails loudly",
+      "template": "Hello {{name}}.",
+      "inputs": ["name"],
+      "values": {},
+      "error": "missing value for required input \"name\""
+    },
+    {
+      "name": "a placeholder that is not a declared input fails loudly",
+      "template": "Hello {{nmae}}.",
+      "inputs": ["name"],
+      "values": { "name": "x" },
+      "error": "not a declared input"
+    },
+    {
+      "name": "an if on a name that is not declared fails loudly",
+      "template": "{{#if nope}}x{{/if}}",
+      "inputs": [],
+      "values": {},
+      "error": "not a declared input"
+    }
+  ]
+}
