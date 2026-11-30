@@ -46,14 +46,18 @@ function main() {
   const base = root
     ? candidates.find((c) => git(['rev-parse', '--verify', '-q', c], root))
     : undefined;
-  if (root && base) {
-    problems.push(
-      ...versionBumpProblems((rel) => {
-        const out = git(['show', `${base}:${rel}`], root);
-        return out === null ? null : out;
-      }),
-    );
-    console.log(`Version-bump check against ${base}.`);
+  // Compare with the base branch (what is already shipped) AND with HEAD (so an edit that is not
+  // committed yet is caught too).
+  const bases = root
+    ? [...new Set([base, 'HEAD'].filter((b): b is string => !!b))]
+    : [];
+  if (root && bases.length > 0) {
+    for (const ref of bases) {
+      problems.push(
+        ...versionBumpProblems((rel) => git(['show', `${ref}:${rel}`], root)),
+      );
+    }
+    console.log(`Version-bump check against ${bases.join(' and ')}.`);
   } else {
     console.log(
       'Version-bump check skipped: no git base found (pass --base=<ref> or set PROMPTS_BASE).',

@@ -1,6 +1,6 @@
 import { createHash } from 'crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'fs';
-import { join, relative, resolve } from 'path';
+import { join, posix, relative, resolve } from 'path';
 import {
   listPartialIds,
   listPromptIds,
@@ -181,7 +181,10 @@ export function versionBumpProblems(
       ? readFileSync(join(dir, now.outputSchema), 'utf8').replace(/\r\n/g, '\n')
       : null;
     const schemaOld = old.outputSchema
-      ? (read(`prompts/${old.outputSchema}`) ?? '').replace(/\r\n/g, '\n')
+      ? (read(posix.normalize(`prompts/${old.outputSchema}`)) ?? '').replace(
+          /\r\n/g,
+          '\n',
+        )
       : null;
     if (fingerprint(now, schemaNow) === fingerprint(old, schemaOld)) continue;
     const a = versionNumber(old.version, id);

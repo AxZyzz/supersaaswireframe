@@ -194,6 +194,19 @@ describe('version-bump check', () => {
     expect(versionBumpProblems(edit('classify-reply@0'))).toEqual([]);
   });
 
+  it('asks git for clean paths (git show cannot resolve "..")', () => {
+    const asked: string[] = [];
+    versionBumpProblems((rel) => {
+      asked.push(rel);
+      return readNow(rel);
+    });
+    expect(asked.length).toBeGreaterThan(15);
+    expect(asked.filter((r) => r.includes('..'))).toEqual([]);
+    expect(asked).toContain(
+      'packages/shared/src/agents/copywriter.output.schema.json',
+    );
+  });
+
   it('a new prompt (no older copy) is fine', () => {
     expect(versionBumpProblems(() => null)).toEqual([]);
   });
